@@ -5,6 +5,8 @@ trunk truck, and vans (diesel and electric) deliver from the hubs inside custome
 VRPTW, zero-emission zones, load-dependent CO2 with a carbon price, and re-planning when new orders arrive
 during the day. Results are shown on a Leaflet dashboard (`web/dashboard_randstad.html`, `web/dashboard_milan.html`).
 
+Live demo: [Milan](https://aadi-11122004.github.io/dynamic-vehicle-routing/) | [Randstad](https://aadi-11122004.github.io/dynamic-vehicle-routing/randstad.html)
+
 All scenario data is synthetic. Customers are scattered around real city centres, and the costs and emission
 factors are rough orders of magnitude. The solver itself is checked against the public Solomon benchmark.
 
