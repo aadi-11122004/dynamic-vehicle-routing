@@ -1,0 +1,142 @@
+[
+ {
+  "seed": 7,
+  "insert": {
+   "van_km": 1384.1384625203466,
+   "van_co2": 207.96904733939758,
+   "van_cost": 2524.1820698290157,
+   "trunk_cost": 1454.2640351936825,
+   "trunk_co2": 304.16211396614415,
+   "total_cost": 3978.4461050226982,
+   "total_co2": 512.1311613055417,
+   "trucks": 4,
+   "vans_diesel": 4,
+   "vans_ev": 6,
+   "served": 124,
+   "rejected": 0,
+   "objective": 4234.511685675469,
+   "violations": 0
+  },
+  "reopt": {
+   "van_km": 880.3191166415759,
+   "van_co2": 82.72223413659007,
+   "van_cost": 2182.025635529401,
+   "trunk_cost": 1096.2937128735907,
+   "trunk_co2": 242.39921269070067,
+   "total_cost": 3278.3193484029916,
+   "total_co2": 325.12144682729075,
+   "trucks": 3,
+   "vans_diesel": 2,
+   "vans_ev": 7,
+   "served": 124,
+   "rejected": 0,
+   "objective": 3440.880071816637,
+   "violations": 0
+  }
+ },
+ {
+  "seed": 11,
+  "insert": {
+   "van_km": 1211.3450572199247,
+   "van_co2": 145.8739802101409,
+   "van_cost": 2506.18542625592,
+   "trunk_cost": 1454.2640351936825,
+   "trunk_co2": 303.5788109413313,
+   "total_cost": 3960.4494614496025,
+   "total_co2": 449.4527911514722,
+   "trucks": 4,
+   "vans_diesel": 2,
+   "vans_ev": 8,
+   "served": 124,
+   "rejected": 0,
+   "objective": 4185.175857025339,
+   "violations": 0
+  },
+  "reopt": {
+   "van_km": 786.9996453582703,
+   "van_co2": 76.53804752293723,
+   "van_cost": 2399.281464178216,
+   "trunk_cost": 1454.2640351936825,
+   "trunk_co2": 303.65656153239865,
+   "total_cost": 3853.5454993718986,
+   "total_co2": 380.1946090553359,
+   "trucks": 4,
+   "vans_diesel": 2,
+   "vans_ev": 8,
+   "served": 124,
+   "rejected": 0,
+   "objective": 4043.6428038995664,
+   "violations": 0
+  }
+ },
+ {
+  "seed": 12,
+  "insert": {
+   "van_km": 1175.0323872759218,
+   "van_co2": 192.14598303422713,
+   "van_cost": 2454.827595234525,
+   "trunk_cost": 1454.2640351936825,
+   "trunk_co2": 303.3949210891184,
+   "total_cost": 3909.0916304282073,
+   "total_co2": 495.5409041233455,
+   "trucks": 4,
+   "vans_diesel": 5,
+   "vans_ev": 5,
+   "served": 124,
+   "rejected": 0,
+   "objective": 4156.86208248988,
+   "violations": 0
+  },
+  "reopt": {
+   "van_km": 961.1120356340838,
+   "van_co2": 160.7522944209116,
+   "van_cost": 1971.850897574171,
+   "trunk_cost": 1096.2937128735907,
+   "trunk_co2": 241.63908804922647,
+   "total_cost": 3068.144610447762,
+   "total_co2": 402.39138247013807,
+   "trucks": 3,
+   "vans_diesel": 4,
+   "vans_ev": 4,
+   "served": 124,
+   "rejected": 0,
+   "objective": 3269.3403016828306,
+   "violations": 0
+  }
+ },
+ {
+  "seed": 13,
+  "insert": {
+   "van_km": 1236.3954178593604,
+   "van_co2": 137.96873639468478,
+   "van_cost": 2693.972171892452,
+   "trunk_cost": 1454.2640351936825,
+   "trunk_co2": 301.51581419208776,
+   "total_cost": 4148.2362070861345,
+   "total_co2": 439.48455058677257,
+   "trucks": 4,
+   "vans_diesel": 3,
+   "vans_ev": 8,
+   "served": 124,
+   "rejected": 0,
+   "objective": 4367.978482379521,
+   "violations": 0
+  },
+  "reopt": {
+   "van_km": 1128.1372845207059,
+   "van_co2": 124.07886833505148,
+   "van_cost": 2474.9852264150827,
+   "trunk_cost": 1096.2937128735907,
+   "trunk_co2": 239.92255056988205,
+   "total_cost": 3571.2789392886734,
+   "total_co2": 364.00141890493353,
+   "trucks": 3,
+   "vans_diesel": 2,
+   "vans_ev": 8,
+   "served": 124,
+   "rejected": 0,
+   "objective": 3753.27964874114,
+   "violations": 0
+  }
+ }
+]

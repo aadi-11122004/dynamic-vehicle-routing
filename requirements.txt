@@ -1,0 +1,4 @@
+numpy
+scipy
+ortools
+pytest

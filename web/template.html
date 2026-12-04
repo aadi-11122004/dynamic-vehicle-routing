@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic Vehicle Routing &amp; Multi-Echelon Optimizer</title>
+<style>
+:root{color-scheme:dark;--bg:#080b12;--surface:#0f1522;--glass:rgba(13,19,31,.80);--ink:#eef2f8;--ink2:#8f9bb0;--line:#1f2838;--grid:#182032;--s1:#2f8cf0;--s2:#d8860d;--s3:#a66be0;--s4:#2fb464;--s5:#ff5a5f;--mapbg:#0a0f1a;--accent:#2f8cf0;--chip:#1a2233}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#142038 0,transparent 60%),var(--bg);color:var(--ink);font:14.5px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>/*LEAFLET_CSS*/</style>
+<style>
+header{max-width:1480px;margin:0 auto;padding:18px 24px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-size:16px;letter-spacing:-.01em}
+.logo{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--s1),var(--s3));display:grid;place-items:center;box-shadow:0 0 22px #38a3d155}
+.logo svg{width:16px;height:16px}
+.badge{font-size:12px;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:3px 11px;margin-left:4px}
+nav{display:flex;gap:2px;flex-wrap:wrap;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:3px}
+nav button{background:none;border:0;border-radius:999px;color:var(--ink2);padding:7px 17px;font:inherit;font-size:13.5px;cursor:pointer;transition:all .15s}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected=true]{background:var(--accent);color:#04121c;font-weight:600}
+main{padding:6px 24px 48px;max-width:1480px;margin:0 auto}
+.stage{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);box-shadow:0 24px 80px #000a;background:var(--mapbg)}
+.stage .map{height:max(640px,calc(100vh - 100px));border-radius:0}
+.panel{position:absolute;left:14px;top:14px;bottom:14px;width:370px;overflow:auto;background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid #ffffff14;border-radius:16px;padding:20px;box-shadow:0 10px 40px #0008;z-index:800;scrollbar-width:thin;scrollbar-color:#2a3550 transparent}
+.panel hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.eyebrow{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink2);margin-bottom:12px;font-weight:600}
+.chip{position:absolute;right:14px;bottom:14px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid #ffffff14;border-radius:12px;padding:9px 13px;margin:0!important;z-index:800;max-width:calc(100% - 430px)}
+.bar{position:absolute;left:400px;right:14px;bottom:64px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--glass);backdrop-filter:blur(18px);border:1px solid #ffffff14;border-radius:16px;padding:10px 16px;box-shadow:0 10px 40px #0008;z-index:800}
+.hero{display:flex;align-items:baseline;gap:12px;margin:0 0 14px}.hero b{font-size:52px;letter-spacing:-.04em;line-height:1;background:linear-gradient(135deg,#5eead4,var(--s4));-webkit-background-clip:text;background-clip:text;color:transparent}.hero span{font-size:13px;color:var(--ink2);line-height:1.35}
+@media (max-width:980px){nav{width:100%}nav button{flex:1;padding:7px 6px}.badge{display:none}.stage .map{height:440px}.panel,.bar,.chip{position:static;width:auto;max-width:none;border-radius:0;box-shadow:none;margin:0;border:0;border-top:1px solid var(--line)}.panel{padding:18px}.stage{background:var(--surface)}.bar{padding:12px 18px}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px}
+.card+.card{margin-top:18px}
+.card h3{margin:0 0 14px;font-size:14px;font-weight:600}
+.map{height:560px;background:var(--mapbg)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.kpi{background:#ffffff08;border:1px solid #ffffff0d;border-radius:12px;padding:10px 12px}
+.kpi span{display:block;font-size:11.5px;color:var(--ink2)}.kpi b{display:block;font-size:22px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:1px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.seg{display:inline-flex;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:var(--ink2);padding:5px 12px;border-radius:999px;font:inherit;font-size:12.5px;cursor:pointer;transition:all .15s}
+.seg button[aria-pressed=true]{background:#ffffff1c;color:var(--ink);font-weight:600}
+button.pill{border:0;background:var(--accent);color:#04121c;border-radius:999px;padding:8px 20px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:0 0 20px #38a3d155}
+select{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--chip)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13.5px}th,td{padding:8px 7px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th,td{white-space:nowrap}th{font-weight:500;color:var(--ink2);font-size:11.5px}tr:last-child td{border-bottom:0}
+.good{color:#4ade9a;font-weight:600}.bad{color:var(--s5);font-weight:600}.note{font-size:12.5px;color:var(--ink2);line-height:1.5}
+.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2)}.legend i{display:inline-block;width:16px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px;border-radius:2px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle;margin-right:5px}
+svg text{fill:var(--ink2);font-size:11px}svg .ax{stroke:var(--line)}svg .gl{stroke:var(--grid)}
+.tip{position:fixed;pointer-events:none;background:#0f1522f2;color:var(--ink);border:1px solid #ffffff1a;border-radius:10px;padding:8px 10px;font-size:12px;box-shadow:0 8px 30px #000a;display:none;z-index:9999}
+.lbl{font-size:10.5px;color:#7f8ba2;white-space:nowrap;letter-spacing:.04em;text-transform:uppercase;font-weight:600;text-shadow:0 0 4px #0a0f1a,0 0 4px #0a0f1a}
+.hublbl{font-size:11px;font-weight:700;color:#fff;background:#0f1522;border:1.5px solid;border-radius:999px;padding:2px 9px;white-space:nowrap;box-shadow:0 2px 10px #000a}
+.dc{width:34px;height:34px;border-radius:50%;background:#0f1522;border:2px solid #fff;display:grid;place-items:center;box-shadow:0 0 0 6px #ffffff14,0 4px 16px #000a}
+.veh{position:relative;width:14px;height:14px;border-radius:50%;border:2px solid #0a0f1a;box-shadow:0 0 14px currentColor}
+.veh::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1.5px solid currentColor;opacity:.5;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{from{transform:scale(.5);opacity:.7}to{transform:scale(1.5);opacity:0}}
+.ev{padding:2px 0 2px 12px;margin:10px 0;font-size:12.5px;border-left:2px solid var(--s5);line-height:1.5}
+.hidden{display:none}h4{margin:20px 0 6px;font-size:14px}p{margin:8px 0}code{background:#ffffff12;padding:1px 5px;border-radius:5px;font-size:12.5px}
+.leaflet-container{background:var(--mapbg);font:inherit}
+.leaflet-tooltip{background:#0f1522f2;color:var(--ink);border:1px solid #ffffff1a;border-radius:8px;box-shadow:0 8px 24px #000a;font-size:12px}.leaflet-tooltip:before{display:none}
+main .leaflet-top.leaflet-left{left:auto;right:0}.leaflet-control-zoom{border:1px solid #ffffff1a!important;box-shadow:none!important}.leaflet-control-zoom a{background:var(--glass)!important;color:var(--ink)!important;border-color:#ffffff14!important}
+.leaflet-container .leaflet-control-attribution{background:transparent;color:#5d6a82}
+#modelBody{max-width:780px}#modelBody p{color:#b9c2d3}
+</style>
+<style>
+/* ===== Liquid glass layer ===== */
+:root{--g-bg:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 45%,rgba(255,255,255,.08)),rgba(22,28,44,.38);
+--g-edge:inset 0 1px 0 rgba(255,255,255,.42),inset 1px 0 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 22px rgba(255,255,255,.05);
+--g-shadow:0 18px 50px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3);--ease:cubic-bezier(.32,.72,0,1)}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;letter-spacing:-.011em;font-feature-settings:"tnum" 0,"cv11"}
+.panel,.bar,.chip,nav,.seg,.card,.tip,.leaflet-tooltip{background:var(--g-bg)!important;backdrop-filter:blur(26px) saturate(1.9) brightness(1.08);-webkit-backdrop-filter:blur(26px) saturate(1.9) brightness(1.08);border:1px solid rgba(255,255,255,.12)!important;box-shadow:var(--g-edge),var(--g-shadow)!important}
+.panel::before,.bar::before,.chip::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 60% at 15% -10%,rgba(255,255,255,.22),transparent 55%);mix-blend-mode:soft-light}
+.panel{border-radius:30px;padding:24px;top:16px;left:16px;bottom:16px}
+.bar{border-radius:999px;padding:10px 14px 10px 10px;left:414px;right:16px;bottom:66px}
+.chip{border-radius:999px;padding:9px 16px;right:16px;bottom:16px}
+.stage{border-radius:34px;border:1px solid rgba(255,255,255,.1);box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.06)}
+nav{padding:4px;border-radius:999px}
+nav button{padding:8px 18px;font-weight:500;font-size:13.5px;border-radius:999px;transition:background .35s var(--ease),color .2s,transform .2s var(--ease)}
+nav button[aria-selected=true]{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16))!important;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 10px rgba(0,0,0,.35)}
+nav button:active,.seg button:active,button.pill:active{transform:scale(.96)}
+.seg{padding:3px}.seg button{transition:background .3s var(--ease),color .2s,transform .2s var(--ease);font-weight:500}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 8px rgba(0,0,0,.3)}
+.eyebrow{font-size:12px;letter-spacing:.02em;text-transform:none;font-weight:600;color:var(--ink2)}
+.panel>.eyebrow:first-child{font-size:22px;font-weight:700;letter-spacing:-.025em;color:var(--ink);margin-bottom:12px}.panel hr{margin:12px 0}#pareto{margin-top:6px}
+.kpis{gap:10px}
+.kpi{border-radius:18px;padding:9px 13px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.kpi span{font-size:12px}.kpi b{font-size:21px;font-weight:700;letter-spacing:-.03em}
+.hero b{font-size:60px;font-weight:700;letter-spacing:-.05em}
+.panel hr{border-top-color:rgba(255,255,255,.08)}
+button.pill{width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:0;background:linear-gradient(180deg,#5aa9ff,#2f8cf0);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(47,140,240,.5);transition:transform .2s var(--ease)}
+button.pill svg{width:16px;height:16px;fill:#fff}
+input[type=range]{-webkit-appearance:none;appearance:none;height:28px;background:transparent;accent-color:auto}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:rgba(255,255,255,.18)}
+input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:rgba(255,255,255,.18)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9.5px;border-radius:50%;background:linear-gradient(180deg,#fff,#dfe6f2);border:0;box-shadow:0 2px 8px rgba(0,0,0,.5),inset 0 -1px 2px rgba(0,0,0,.12)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.logo{border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 20px rgba(47,140,240,.5)}
+.brand b{font-weight:650;letter-spacing:-.02em}
+.badge{background:var(--g-bg);backdrop-filter:blur(20px);border-color:rgba(255,255,255,.1)}
+.hublbl{background:rgba(18,24,38,.55)!important;backdrop-filter:blur(12px) saturate(1.8);-webkit-backdrop-filter:blur(12px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.5);font-weight:600;border-width:1px}
+.dc{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.08)),rgba(20,26,40,.6);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 7px rgba(255,255,255,.07),0 8px 24px rgba(0,0,0,.6)}
+.leaflet-control-zoom{border-radius:16px!important;overflow:hidden;background:var(--g-bg)!important;backdrop-filter:blur(20px);box-shadow:var(--g-edge),var(--g-shadow)!important}
+.leaflet-control-zoom a{background:transparent!important;border:0!important;width:36px!important;height:36px!important;line-height:36px!important;font-size:18px}
+.leaflet-control-zoom a+a{border-top:1px solid rgba(255,255,255,.1)!important}
+.leaflet-tooltip{border-radius:14px;padding:8px 12px}
+.good{color:#5ee08a}
+tr:hover td{background:rgba(255,255,255,.03)}
+.ev{border-left:0;padding:10px 12px;border-radius:16px;background:rgba(255,90,95,.08);border:1px solid rgba(255,90,95,.18)}
+.panel{animation:rise .6s var(--ease) both}.bar,.chip{animation:rise .7s .1s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@media (max-width:980px){.panel,.bar,.chip{border-radius:0!important;animation:none;background:rgba(18,24,38,.9)!important}.stage{border-radius:26px}}
+</style>
+<style>
+/* ===== Light theme ===== */
+:root{color-scheme:light;--bg:#eef2f8;--surface:#ffffff;--glass:rgba(255,255,255,.62);--ink:#0f172a;--ink2:#64748b;--line:#e2e8f0;--grid:#eef2f7;--s1:#2563eb;--s2:#b45f06;--s3:#7c3aed;--s4:#15803d;--s5:#e5484d;--mapbg:#e9edf3;--accent:#2563eb;--chip:rgba(15,23,42,.05);
+--g-bg:linear-gradient(135deg,rgba(255,255,255,.88),rgba(255,255,255,.55) 55%,rgba(255,255,255,.72)),rgba(255,255,255,.3);
+--g-edge:inset 0 1px 0 #fff,inset 1px 0 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(15,23,42,.04),inset 0 0 24px rgba(255,255,255,.5);
+--g-shadow:0 18px 50px rgba(30,45,80,.16),0 2px 6px rgba(30,45,80,.08)}
+body{background:radial-gradient(900px 500px at 10% -10%,#dbe7ff 0,transparent 60%),radial-gradient(800px 500px at 100% 0,#efe4ff 0,transparent 55%),var(--bg)}
+.panel,.bar,.chip,nav,.seg,.card,.tip,.leaflet-tooltip{border:1px solid rgba(255,255,255,.75)!important;color:var(--ink)}
+.panel::before,.bar::before,.chip::before{background:radial-gradient(120% 60% at 15% -10%,rgba(255,255,255,.9),transparent 55%);mix-blend-mode:normal;opacity:.55}
+.stage{border:1px solid rgba(255,255,255,.8);box-shadow:0 30px 90px rgba(30,45,80,.2),0 0 0 .5px rgba(15,23,42,.06)}
+.panel{direction:rtl;scrollbar-width:thin;scrollbar-color:rgba(15,23,42,.25) transparent}.panel>*{direction:ltr;text-align:left}.panel>.seg{display:flex;width:max-content;margin-right:auto}
+.panel::-webkit-scrollbar{width:8px}.panel::-webkit-scrollbar-thumb{background:rgba(15,23,42,.22);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+.logo svg{stroke:#fff}.logo{background:linear-gradient(135deg,#60a5fa,#2563eb);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 18px rgba(37,99,235,.35)}
+.badge{color:var(--ink2);border-color:rgba(255,255,255,.8);background:var(--g-bg)}
+nav button{color:var(--ink2)}nav button:hover{color:var(--ink)}
+nav button[aria-selected=true],.seg button[aria-pressed=true]{background:#fff!important;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.12),0 4px 12px rgba(15,23,42,.1)}
+.seg button{color:var(--ink2)}.seg button[aria-pressed=true]{font-weight:600}
+.kpi{background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.5));border:1px solid rgba(15,23,42,.07);box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 16px rgba(15,23,42,.05),inset 0 1px 0 #fff}
+.panel hr{border-top-color:rgba(15,23,42,.08)}
+.hero b{background:linear-gradient(135deg,#22c55e,#15803d);-webkit-background-clip:text;background-clip:text}
+.good{color:#15803d}
+button.pill{background:linear-gradient(180deg,#4f8ef7,#2563eb);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 16px rgba(37,99,235,.4)}
+input[type=range]::-webkit-slider-runnable-track{background:rgba(15,23,42,.12)}input[type=range]::-moz-range-track{background:rgba(15,23,42,.12)}
+input[type=range]::-webkit-slider-thumb{background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.3),0 4px 10px rgba(15,23,42,.18)}input[type=range]::-moz-range-thumb{box-shadow:0 1px 3px rgba(15,23,42,.3),0 4px 10px rgba(15,23,42,.18)}
+.lbl{color:#64748b;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 6px #fff}
+.hublbl{background:rgba(255,255,255,.8)!important;color:var(--ink);box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(15,23,42,.18)}
+.dc{background:linear-gradient(180deg,#fff,rgba(255,255,255,.7));border:1px solid #fff;box-shadow:inset 0 1px 0 #fff,0 0 0 7px rgba(15,23,42,.06),0 8px 22px rgba(15,23,42,.25)}
+.veh{border-color:#fff;box-shadow:0 2px 8px rgba(15,23,42,.35)}
+.leaflet-control-zoom a{color:var(--ink)!important}.leaflet-control-zoom a+a{border-top:1px solid rgba(15,23,42,.08)!important}
+.leaflet-tooltip{color:var(--ink)}
+.leaflet-container .leaflet-control-attribution{color:#94a3b8}
+.ev{background:rgba(229,72,77,.07);border:1px solid rgba(229,72,77,.18)}
+tr:hover td{background:rgba(15,23,42,.025)}
+code{background:rgba(15,23,42,.06)}#modelBody p{color:#334155}
+svg .gl{stroke:rgba(15,23,42,.07)}
+@media (max-width:980px){.panel,.bar,.chip{background:rgba(255,255,255,.94)!important}.panel{direction:ltr}.stage{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#04121c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h6a4 4 0 0 0 0-8h-2a4 4 0 0 1 0-8h6"/></svg></span><b>Routing Optimizer</b><span class="badge"><span id="regName"></span> &middot; synthetic data</span></div>
+<nav role="tablist">
+<button role="tab" aria-selected="true" data-tab="pareto">Plans</button>
+<button role="tab" aria-selected="false" data-tab="dyn">Live day</button>
+<button role="tab" aria-selected="false" data-tab="bench">Benchmark</button>
+<button role="tab" aria-selected="false" data-tab="model">About</button>
+</nav>
+</header>
+<main>
+<section id="tab-pareto">
+ <div class="stage">
+  <div id="map1" class="map"></div>
+  <aside class="panel">
+   <div class="eyebrow">Delivery plan</div>
+   <div class="kpis" id="kp1"></div>
+   <div id="cmp1" class="note"></div>
+   <hr>
+   <div class="eyebrow">Cost vs CO&#8322; by carbon price</div>
+   <div class="seg" id="modeSeg"><button data-m="two-echelon" aria-pressed="true">Via hubs</button><button data-m="single-echelon" aria-pressed="false">Direct from DC</button></div>
+   <svg id="pareto" viewBox="0 0 340 196" width="100%" role="img" aria-label="Cost versus CO2 for each carbon price"></svg>
+   <div class="row"><input id="lamSl" type="range" min="0" max="9" step="1" value="0" style="flex:1"><b id="lamVal" style="white-space:nowrap;font-size:13px"></b></div>
+   <div class="note">Each dot is the best plan found for a carbon price &lambda; (EUR per kg). Outlined dots are the best trade-offs; hollow dots leave orders unserved.</div>
+  </aside>
+  <div class="legend chip" id="leg1"></div>
+ </div>
+</section>
+
+<section id="tab-dyn" class="hidden">
+ <div class="stage">
+  <div id="map2" class="map"></div>
+  <aside class="panel">
+   <div class="eyebrow">Re-planning vs inserting</div>
+   <div class="hero"><b id="heroNum"></b><span id="heroTxt"></span></div>
+   <div id="dynTable"></div>
+   <div class="note" id="dynNote"></div>
+   <hr>
+   <div class="eyebrow">Events</div>
+   <div id="evList"></div>
+  </aside>
+  <div class="bar">
+   <button class="pill" id="play" aria-label="Play"></button>
+   <b id="clock" style="font-variant-numeric:tabular-nums;font-size:17px;min-width:54px"></b>
+   <div style="flex:1;min-width:120px"><input id="tSl" type="range" min="0" max="600" step="1" value="0"><div id="ticks" class="note" style="position:relative;height:14px"></div></div>
+   <div class="seg" id="spdSeg"><button data-s="4">4&times;</button><button data-s="10" aria-pressed="true">10&times;</button><button data-s="25">25&times;</button></div>
+   <div class="seg" id="stratSeg"><button data-s="insert" aria-pressed="false">Insert only</button><button data-s="reopt" aria-pressed="true">Re-optimize</button></div>
+  </div>
+  <div class="legend chip" id="legDyn"></div>
+ </div>
+</section>
+
+<section id="tab-bench" class="hidden">
+ <div class="card"><h3>Accuracy on a public benchmark</h3>
+  <div id="benchTable"></div>
+  <div class="note" style="margin-top:8px">Objective is hierarchical-ish: 1000 per vehicle + distance. Gap = distance gap to the best-known solution (SINTEF) when vehicle counts are equal; a lower vehicle count with a different distance is shown without gap. "no sol." = OR-Tools (guided local search, default settings of this baseline) found no feasible solution in the budget. On RC101/RC102 the ALNS needs one vehicle more than the best-known fleet (it trades vehicles against distance via the 1000-per-vehicle weight) but is shorter in distance; the best-known solutions come from dedicated fleet-minimising methods. All solutions re-checked by an independent feasibility verifier.</div></div>
+ <div class="card" style="margin-top:16px"><h3>ALNS convergence</h3><div class="row"><select id="benchSel"></select></div><svg id="conv" viewBox="0 0 1200 280" width="100%"></svg></div>
+</section>
+
+<section id="tab-model" class="hidden"><div class="card" id="modelBody"></div></section>
+</main>
+<div class="tip" id="tip"></div>
+<script>/*LEAFLET_JS*/</script>
+<script>
+const DATA = /*DATA*/;
+const TILES = /*TILES*/;
+</script>
+<script>
+(function(){
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const HUB={1:'--s1',2:'--s2',3:'--s3'};
+const clock=t=>{t=Math.round(t)+420;return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+const fmt=(x,d=0)=>Number(x).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const S=DATA.scen, C=S.coords, ZE=new Set(S.ze);
+const CITIES=DATA.cities;
+const tip=$('#tip');
+$('#regName').textContent=DATA.region.name;
+const hubLeg=()=>[1,2,3].map(h=>`<span><i style="border-color:var(${HUB[h]})"></i>${S.names[h]}</span>`).join('');
+$('#legDyn').innerHTML=hubLeg()+`<span><i style="border-top-style:dashed;border-color:var(--ink2)"></i>diesel van (dashed)</span><span><i style="border-color:var(--ink2)"></i>electric van (solid)</span><span><span class="dot" style="background:var(--s5)"></span>surge order</span><span><span class="dot" style="border:2px solid var(--s4);width:6px;height:6px"></span>zero-emission-zone customer</span>`;
+function showTip(e,html){tip.innerHTML=html;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-230)+'px';tip.style.top=(e.clientY+12)+'px'}
+function hideTip(){tip.style.display='none'}
+
+/* ---------- tabs ---------- */
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+ ['pareto','dyn','bench','model'].forEach(t=>$('#tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+ setTimeout(()=>{map1.invalidateSize();map2.invalidateSize();fitTo(b.dataset.tab==='dyn'?map2:map1)},30)});
+
+/* ---------- maps ---------- */
+const wide=()=>innerWidth>980;
+function fitTo(m){const sz=m.getSize();if(!sz.x||!sz.y)return;m.fitBounds(DATA.region.bounds,{paddingTopLeft:[wide()?390:16,20],paddingBottomRight:[16,m.getContainer().id==='map2'&&wide()?90:20],animate:false})}
+const fit=fitTo;
+function mkMap(id){
+ const m=L.map(id,{zoomControl:true,attributionControl:false,preferCanvas:true,zoomSnap:.25});const bb=DATA.region.bounds;m.setView([(bb[0][0]+bb[1][0])/2,(bb[0][1]+bb[1][1])/2],9);fitTo(m);
+ if(TILES){let bad=0;const tl=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Tiles &copy; Esri'}).addTo(m);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,pane:'shadowPane'}).addTo(m);
+  tl.on('tileerror',()=>{if(++bad===4){const n=document.createElement('div');n.style.cssText='position:absolute;z-index:1000;right:56px;top:12px;background:var(--glass);color:var(--ink2);border:1px solid var(--line);padding:5px 10px;border-radius:8px;font-size:12px';n.textContent='Map background unavailable (tile server refused). Routes and charts still work.';m.getContainer().appendChild(n)}})}
+ else{ // offline backdrop: graticule + glowing city discs + labels
+  const bb2=DATA.region.bounds;for(let la=Math.ceil(bb2[0][0]*10)/10;la<=bb2[1][0];la+=.1)L.polyline([[la,bb2[0][1]-1],[la,bb2[1][1]+1]],{color:'#1e293b',weight:1,opacity:.07,interactive:false}).addTo(m);
+  for(let lo=Math.ceil(bb2[0][1]*10)/10;lo<=bb2[1][1];lo+=.1)L.polyline([[bb2[0][0]-1,lo],[bb2[1][0]+1,lo]],{color:'#1e293b',weight:1,opacity:.07,interactive:false}).addTo(m);
+  CITIES.forEach(c=>{[1,.6,.3].forEach((f,k)=>L.circle([c.lat,c.lon],{radius:c.r*1000*f,stroke:false,fillColor:css('--s1'),fillOpacity:.05+.03*k,interactive:false}).addTo(m));
+   L.marker([c.lat,c.lon],{interactive:false,icon:L.divIcon({className:'',html:'<span class="lbl">'+c.n+'</span>',iconSize:[0,0],iconAnchor:[-5,-9]})}).addTo(m)});
+ }
+ CITIES.filter(c=>c.ze).forEach(c=>L.circle([c.lat,c.lon],{radius:c.ze*1000,color:css('--s4'),weight:1.5,opacity:.8,dashArray:'3 6',fill:true,fillColor:css('--s4'),fillOpacity:.05,interactive:false}).addTo(m));
+ return m;
+}
+
+const map1=mkMap('map1'), map2=mkMap('map2');
+function nodes(layer){ // DC + hubs
+ L.marker(C[0],{zIndexOffset:900,icon:L.divIcon({className:'',html:'<div class="dc" style="transform:translate(-17px,-17px)"><svg width="18" height="18" viewBox="0 0 24 24" fill="#0f172a"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg></div>',iconSize:[0,0]})}).bindTooltip('Regional DC').addTo(layer);
+ for(let h=1;h<=S.n_sat;h++){const c=css(HUB[h]);L.marker(C[h],{zIndexOffset:800,icon:L.divIcon({className:'',html:'<div style="position:absolute;left:-9px;top:-9px;display:flex;align-items:center;gap:7px;filter:drop-shadow(0 2px 6px #000a)"><span style="width:18px;height:18px;border-radius:6px;background:'+c+';border:2px solid #fff;flex:none"></span><span class="hublbl" style="border-color:'+c+'">'+S.names[h]+'</span></div>',iconSize:[0,0]})}).bindTooltip(S.names[h]+' hub').addTo(layer)}
+}
+function glow(layer,pts,col,w,op,dash){L.polyline(pts,{color:col,weight:w+7,opacity:.13,lineCap:'round',lineJoin:'round',interactive:false}).addTo(layer);return L.polyline(pts,{color:col,weight:w,opacity:op,dashArray:dash,lineCap:'round',lineJoin:'round'}).addTo(layer)}
+function custMarker(i,fill,r,ex){
+ const ze=ZE.has(i);
+ return L.circleMarker(C[i],Object.assign({radius:r,color:ze?css('--s4'):'#ffffff',weight:ze?2.5:1.5,fillColor:fill,fillOpacity:1},ex||{}))
+  .bindTooltip(()=>`<b>${S.names[i]}</b>${ze?' &middot; ZE zone':''}<br>demand ${S.dem[i]} &middot; window ${clock(S.ready[i])}&ndash;${clock(S.due[i])}`);
+}
+
+/* ---------- PARETO TAB ---------- */
+const PAR={ 'two-echelon':DATA.pareto2e, 'single-echelon':DATA.pareto1e };
+let mode='two-echelon', sel=0, layer1=L.layerGroup().addTo(map1);
+function frontierSet(){const all=[];for(const m in PAR)PAR[m].forEach(p=>all.push(p));
+ return new Set(all.filter(p=>!p.unassigned&&!all.some(q=>q!==p&&q.unassigned<=p.unassigned&&q.cost<=p.cost+1e-6&&q.co2<=p.co2+1e-6&&(q.cost<p.cost-1e-6||q.co2<p.co2-1e-6))).map(p=>p))}
+function drawPlan(){
+ const p=PAR[mode][sel]; layer1.clearLayers(); nodes(layer1);
+ const lc=[];
+ p.routes_detail.forEach((r,k)=>{
+  const col=mode==='two-echelon'?css(HUB[r.depot]):css(r.vt?'--s4':'--s2');
+  const pts=[C[r.depot],...r.mid.map(i=>C[i]),C[r.depot]];
+  glow(layer1,pts,col,2.6,.95,r.vt?null:'7 6');
+  r.mid.forEach(i=>custMarker(i,col,5).addTo(layer1));
+ });
+ if(mode==='two-echelon')(p.hubs||[]).forEach(h=>L.polyline([C[0],C[h]],{color:'#64748b',weight:3,opacity:.6,dashArray:'1 7',lineCap:'round'}).bindTooltip('trunk truck').addTo(layer1));
+ $('#leg1').innerHTML=mode==='two-echelon'
+  ?hubLeg()+`<span><i style="border-color:#64748b;border-top-style:dotted;opacity:.8"></i>trunk truck</span><span><i style="border-top-style:dashed;border-color:var(--ink2)"></i>diesel</span><span><i style="border-color:var(--ink2)"></i>electric</span>`
+  :`<span><i style="border-color:var(--s2);border-top-style:dashed"></i>diesel van from DC</span><span><i style="border-color:var(--s4)"></i>electric van from DC</span>`;
+ const kp=[['Total cost','&euro;'+fmt(p.cost)],['CO&#8322;',fmt(p.co2)+' kg'],['Vans (diesel + EV)',p.diesel+' + '+p.ev],['Van-km',fmt(p.km)],['Trunk trucks',p.trucks],['Priced objective','&euro;'+fmt(p.cost+p.lam*p.co2)]];
+ if(p.unassigned)kp.unshift(['Orders NOT served','<span class="bad">'+p.unassigned+'</span>']);
+ $('#kp1').innerHTML=kp.map(k=>`<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+ const o=PAR[mode==='two-echelon'?'single-echelon':'two-echelon'].find(q=>Math.abs(q.lam-p.lam)<1e-9);
+ $('#cmp1').innerHTML=o?`At &lambda;=${p.lam} the ${mode==='two-echelon'?'direct-from-DC':'two-echelon'} design gives &euro;${fmt(o.cost)} and ${fmt(o.co2)} kg${o.unassigned?' ('+o.unassigned+' orders unserved)':''}.`:'';
+ $('#lamVal').textContent='λ = '+p.lam;
+ drawPareto();
+}
+function drawPareto(){
+ const svg=$('#pareto'),W=340,H=196,m={l:40,r:26,t:10,b:40};
+ const all=[...PAR['two-echelon'],...PAR['single-echelon']];
+ const xs=all.map(p=>p.cost),ys=all.map(p=>p.co2);
+ const x0=Math.min(...xs)*.98,x1=Math.max(...xs)*1.02,y0=Math.min(...ys)*.9,y1=Math.max(...ys)*1.06;
+ const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+ const fr=frontierSet();let h='';
+ for(let i=0;i<=3;i++){const yv=y0+(y1-y0)*i/3,xv=x0+(x1-x0)*i/3;
+  h+=`<line class="gl" x1="${m.l}" x2="${W-m.r}" y1="${Y(yv)}" y2="${Y(yv)}"/><text x="${m.l-6}" y="${Y(yv)+4}" text-anchor="end">${fmt(yv)}</text>`;
+  h+=`<text x="${X(xv)}" y="${H-m.b+16}" text-anchor="middle">${fmt(xv)}</text>`}
+ h+=`<text x="${(W+m.l)/2}" y="${H-6}" text-anchor="middle">Total cost (EUR, excl. carbon price)</text><text transform="translate(10 ${H/2}) rotate(-90)" text-anchor="middle">CO&#8322; (kg)</text>`;
+ const col={'two-echelon':'--s1','single-echelon':'--s2'};
+ for(const md in PAR){const pts=PAR[md].filter(p=>!p.unassigned);
+  h+=`<polyline fill="none" stroke="${css(col[md])}" stroke-width="1.5" stroke-opacity=".45" points="${pts.map(p=>X(p.cost)+','+Y(p.co2)).join(' ')}"/>`}
+ for(const md in PAR)PAR[md].forEach((p,i)=>{
+  const s=md===mode&&i===sel,f=fr.has(p);
+  h+=`<g data-m="${md}" data-i="${i}" style="cursor:pointer">${f?`<circle cx="${X(p.cost)}" cy="${Y(p.co2)}" r="9" fill="none" stroke="${css('--ink')}" stroke-width="1.2"/>`:''}
+  <circle cx="${X(p.cost)}" cy="${Y(p.co2)}" r="${s?7:5}" fill="${p.unassigned?css('--surface'):css(col[md])}" stroke-dasharray="${p.unassigned?'2 2':''}" stroke="${s?css('--ink'):(p.unassigned?css(col[md]):'#ffffff')}" stroke-width="${s?2.5:1.5}"/>
+  <circle cx="${X(p.cost)}" cy="${Y(p.co2)}" r="13" fill="transparent"/></g>`});
+ h+=`<g transform="translate(${W-190} 14)"><circle r="5" cx="0" cy="0" fill="${css('--s1')}"/><text x="9" y="4">two-echelon</text><circle r="5" cx="90" cy="0" fill="${css('--s2')}"/><text x="99" y="4">direct from DC</text></g>`;
+ svg.innerHTML=h;
+ svg.querySelectorAll('g[data-m]').forEach(g=>{const p=PAR[g.dataset.m][+g.dataset.i];
+  g.onmousemove=e=>showTip(e,`<b>${g.dataset.m}</b> &lambda;=${p.lam}${p.lam_to>p.lam?'&hellip;'+p.lam_to:''}<br>&euro;${fmt(p.cost)} &middot; ${fmt(p.co2)} kg<br>${p.diesel} diesel / ${p.ev} EV${p.unassigned?'<br><span class="bad">'+p.unassigned+' unserved</span>':''}`);
+  g.onmouseleave=hideTip;
+  g.onclick=()=>{mode=g.dataset.m;sel=+g.dataset.i;syncSeg();drawPlan()}});
+}
+function syncSeg(){$$('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+ const sl=$('#lamSl');sl.max=PAR[mode].length-1;sl.value=sel}
+$$('#modeSeg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;sel=Math.min(sel,PAR[mode].length-1);syncSeg();drawPlan()});
+$('#lamSl').oninput=e=>{sel=+e.target.value;drawPlan()};
+syncSeg();drawPlan();
+
+/* ---------- DYNAMIC TAB ---------- */
+const DYN=DATA.dyn;let strat='reopt',T=0,playing=false,speed=10,last=0;
+const layer2=L.layerGroup().addTo(map2);let trailLayer=L.layerGroup().addTo(map2),vehLayer=L.layerGroup().addTo(map2),custLayer=L.layerGroup().addTo(map2);
+nodes(layer2);
+const evTimes=DYN.strategies.reopt.events.map(e=>e.t);
+$('#ticks').innerHTML=evTimes.map(t=>`<span style="position:absolute;left:${t/6}%;transform:translateX(-50%)">&#9650; ${clock(t)}</span>`).join('');
+function posAt(stops,t){
+ if(t<stops[0][2]||t>stops[stops.length-1][1])return null;
+ for(let k=0;k<stops.length;k++){const [g,a,d]=stops[k];
+  if(t<=d&&t>=a)return C[g];
+  if(k<stops.length-1){const n=stops[k+1];if(t>d&&t<n[1]){const f=(t-d)/(n[1]-d||1),p=C[g],q=C[n[0]];return[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]}}}
+ return null}
+function servedTime(){const m={};DYN.strategies[strat].trips.forEach(tr=>tr.stops.slice(1,-1).forEach(s=>m[s[0]]=s[1]));return m}
+function frame(){
+ const st=DYN.strategies[strat];trailLayer.clearLayers();vehLayer.clearLayers();custLayer.clearLayers();
+ st.trips.forEach(tr=>{const col=css(HUB[tr.depot]),dash=tr.vt?null:'7 5';
+  const s=tr.stops;let done=[],fut=[];
+  for(let k=0;k<s.length;k++){const[g,a,d]=s[k];
+   if(d<=T)done.push(C[g]);else if(a<=T){done.push(C[g]);const p=posAt(s,T);if(p)done.push(p);fut=[p||C[g]]}else{if(!fut.length){const p=posAt(s,T);fut=[p||C[s[0][0]]]}fut.push(C[g])}}
+  if(done.length>1)glow(trailLayer,done,col,3,.95,dash);
+  if(fut.length>1)L.polyline(fut,{color:col,weight:2,opacity:.35,dashArray:'2 6'}).addTo(trailLayer);
+  const p=posAt(s,T);if(p)L.marker(p,{zIndexOffset:700,icon:L.divIcon({className:'',html:'<div class="veh" style="background:'+col+';color:'+col+';transform:translate(-7px,-7px)"></div>',iconSize:[0,0]})}).bindTooltip((tr.vt?'Electric':'Diesel')+' van '+tr.vid).addTo(vehLayer)});
+ const sv=servedTime();
+ for(let i=S.n_sat+1;i<C.length;i++){
+  const arr=S.arrival[i];if(arr>T)continue;
+  const served=sv[i]!==undefined&&sv[i]<=T,surge=arr>0,fresh=surge&&T-arr<40;
+  const fill=served?'#94a3b8':(surge?css('--s5'):css('--surface'));
+  custMarker(i,fill,fresh&&!served?8:5,{color:ZE.has(i)?css('--s4'):(surge?css('--s5'):'#64748b'),weight:ZE.has(i)?2.5:1.5,fillOpacity:served?.9:(surge?.9:.0)}).addTo(custLayer)}
+ $('#clock').textContent=clock(T);$('#tSl').value=T;
+}
+function tableDyn(){
+ const a=DATA.dynKpis[0].insert,b=DATA.dynKpis[0].reopt;
+ const rows=[['Total cost (EUR)','total_cost',0],['CO&#8322; (kg)','total_co2',0],['Van-km','van_km',0],['Trunk trucks','trucks',0],['Objective (EUR)','objective',0]];
+ let h='<table><tr><th></th><th>Insert</th><th>Re-opt</th><th>&Delta;</th></tr>';
+ rows.forEach(r=>{const x=a[r[1]],y=b[r[1]],d=(y-x)/x*100;h+=`<tr><td>${r[0]}</td><td>${fmt(x)}</td><td>${fmt(y)}</td><td class="${d<0?'good':'bad'}">${d>0?'+':''}${fmt(d,1)}%</td></tr>`});
+ h+=`<tr><td>Served / rejected</td><td>${a.served} / ${a.rejected}</td><td>${b.served} / ${b.rejected}</td><td></td></tr></table>`;
+ $('#dynTable').innerHTML=h;
+ const rs=DATA.dynKpis;const h0=(b.objective-a.objective)/a.objective*100;$('#heroNum').textContent=fmt(h0,0)+'%';$('#heroTxt').innerHTML='lower cost + CO&#8322;<br>when the day is re-planned';
+ const imp=rs.map(r=>(r.reopt.objective-r.insert.objective)/r.insert.objective*100);
+ $('#dynNote').innerHTML=`"Insert" only slots new orders into existing routes. Across ${rs.length} simulated days, re-planning changed the objective by `+imp.map(v=>fmt(v,1)+'%').join(', ')+`. All time windows met.`;
+ $('#evList').innerHTML=DYN.strategies.reopt.events.map((e,i)=>{const ins=DYN.strategies.insert.events[i];
+  return `<div class="ev"><b>${clock(e.t)}</b> &middot; ${e.new.length} new orders arrive.<br>Remaining-plan objective, cheapest insertion: &euro;${fmt(ins.obj_after)} &rarr; with re-optimization: &euro;${fmt(e.obj_after)} (${fmt((e.obj_after-ins.obj_after)/ins.obj_after*100,1)}%). Rejected: ${e.rejected.length}.</div>`}).join('');
+}
+function loop(ts){if(playing){const dt=(ts-last)/1000;last=ts;T=Math.min(600,T+dt*speed);if(T>=600){playing=false;$('#play').innerHTML=PLAY}frame()}else last=ts;requestAnimationFrame(loop)}
+const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>';$('#play').innerHTML=PLAY;
+$('#play').onclick=()=>{if(T>=600)T=0;playing=!playing;$('#play').innerHTML=playing?PAUSE:PLAY};
+$('#tSl').oninput=e=>{T=+e.target.value;frame()};
+$$('#spdSeg button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;$$('#spdSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$$('#stratSeg button').forEach(b=>b.onclick=()=>{strat=b.dataset.s;$$('#stratSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));frame()});
+tableDyn();frame();requestAnimationFrame(loop);
+
+/* ---------- BENCH TAB ---------- */
+(function(){
+ const B=DATA.bench;let h='<table><tr><th>Instance</th><th>Best known</th><th>ALNS</th><th>gap</th><th>Tabu Search</th><th>gap</th><th>OR-Tools GLS</th><th>gap</th></tr>';
+ const cell=(r,k)=>{const o=r[k];if(!o)return'<td>no sol.</td><td></td>';
+  const same=o.veh===r.bks_veh;const gap=same?(o.dist-r.bks_dist)/r.bks_dist*100:null;
+  return `<td>${o.veh} veh / ${fmt(o.dist,2)}</td><td class="${gap!==null&&gap<1?'good':''}">${gap!==null?fmt(Math.abs(gap)<0.005?0:gap,2)+'%':(o.veh<r.bks_veh?'fewer veh':'+'+(o.veh-r.bks_veh)+' veh')}</td>`};
+ B.forEach(r=>h+=`<tr><td>${r.instance.toUpperCase()}</td><td>${r.bks_veh} / ${fmt(r.bks_dist,2)}</td>${cell(r,'alns')}${cell(r,'tabu')}${cell(r,'ortools')}</tr>`);
+ $('#benchTable').innerHTML=h+'</table>';
+ $('#benchSel').innerHTML=B.map((r,i)=>`<option value="${i}">${r.instance.toUpperCase()}</option>`).join('');
+ function conv(){const r=B[+$('#benchSel').value],tr=r.alns.trace;if(!tr||!tr.length)return;
+  const W=1200,H=280,m={l:64,r:12,t:10,b:30},xs=tr.map(t=>t[0]),ys=tr.map(t=>t[1]);
+  const x1=Math.max(...xs),y0=Math.min(...ys)*.995,y1=Math.max(...ys);
+  const X=v=>m.l+v/x1*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0||1)*(H-m.t-m.b);
+  let s='';for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;s+=`<line class="gl" x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${fmt(v)}</text>`}
+  s+=`<polyline fill="none" stroke="${css('--s1')}" stroke-width="2" points="${tr.map(t=>X(t[0])+','+Y(t[1])).join(' ')}"/>`;
+  s+=`<text x="${(W+m.l)/2}" y="${H-6}" text-anchor="middle">ALNS iterations</text><text x="${m.l+4}" y="${m.t+10}">best objective (1000 &times; vehicles + distance)</text>`;
+  $('#conv').innerHTML=s}
+ $('#benchSel').value=Math.max(0,B.findIndex(r=>r.instance==='r101'));$('#benchSel').onchange=conv;conv();
+})();
+
+/* ---------- MODEL TAB ---------- */
+$('#modelBody').innerHTML=`<h3>Problem</h3>
+<p><b>Two-echelon VRPTW with a heterogeneous fleet and carbon pricing.</b> A regional DC ships to urban hubs by trunk trucks (first echelon); vans leave each hub, serve customers inside hard time windows and return (second echelon). Minimise</p>
+<p style="padding-left:12px"><code>&sum;<sub>routes</sub> [ F<sub>k</sub> + c<sub>k</sub>&middot;dist + &lambda;&middot;CO&#8322; ] + &sum;<sub>hubs</sub> trunk(load<sub>h</sub>)</code>, with load-dependent emissions <code>CO&#8322; = &sum;<sub>arcs</sub> d<sub>ij</sub>&middot;(e<sub>0</sub> + (e<sub>1</sub>&minus;e<sub>0</sub>)&middot;load<sub>ij</sub>/Q<sub>k</sub>)</code>.</p>
+<p>Constraints: capacity, hard time windows, battery range of electric vans, zero-emission-zone customers (EV only), return deadline. Trunk trucks needed per hub = &lceil;load/Q&rceil; (step cost).</p>
+<h4>Algorithm</h4>
+<p>ALNS (Ropke &amp; Pisinger 2006) with six destroy operators (random, worst, Shaw-related, route, hub, re-cluster by nearest hub) and greedy / regret-2 / regret-3 repair; adaptive operator weights; simulated-annealing acceptance. Every insertion test - time-window feasibility <i>and</i> the load-dependent CO&#8322; delta - is O(1) via forward/backward time slack, suffix loads and prefix distances. Vehicle types are re-assigned to routes optimally with the Hungarian algorithm. A multi-start over hub subsets handles the structural "which hubs to open" decision. A Tabu Search (relocate + swap) and Google OR-Tools are included as baselines.</p>
+<h4>Dynamic re-optimization</h4>
+<p>At each surge the day is frozen up to the stop each van is committed to; the rest of the plan plus the new orders is re-solved with a warm-started ALNS from each van's current position, remaining battery and on-board load.</p>
+<h4>Assumptions &amp; limits</h4>
+<p>Synthetic data. Road distance = 1.3 &times; great-circle, ${DATA.region.speed} km/h average speed. ${DATA.region.note} Surge items can be replenished at hubs by express trunk trips (charged); vans on the road serve surge orders from buffer stock within capacity; planned customers keep their hub; vans cannot be diverted from the stop they are driving to. Emission factors and costs are illustrative orders of magnitude, so absolute numbers are not forecasts. Straight lines on the map are not road geometry.</p>`;
+})();
+</script>
+</body>
+</html>
